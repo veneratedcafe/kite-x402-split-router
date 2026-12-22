@@ -11,7 +11,8 @@ export class X402PaymentHandler {
   }
 
   /**
-   * Parse a single `key=value` segment from a WWW-Authenticate challenge header
+   * Parse a single `key=value` segment from a WWW-Authenticate challenge header.
+   * Quotes around values are stripped to support quoted-string header syntax.
    */
   private parseChallengePart(part: string): [string, string] {
     const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
