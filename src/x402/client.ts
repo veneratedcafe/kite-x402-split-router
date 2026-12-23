@@ -13,9 +13,19 @@ export class X402PaymentHandler {
   /**
    * Parse a single `key=value` segment from a WWW-Authenticate challenge header.
    * Quotes around values are stripped to support quoted-string header syntax.
+   * Returns `null` when the segment is malformed or has an empty key.
    */
-  private parseChallengePart(part: string): [string, string] {
-    const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+  private parseChallengePart(part: string): [string, string] | null {
+    const separatorIndex = part.indexOf("=");
+    if (separatorIndex === -1) return null;
+
+    const key = part.slice(0, separatorIndex).trim();
+    const val = part
+      .slice(separatorIndex + 1)
+      .trim()
+      .replace(/^"|"$/g, "");
+
+    if (!key) return null;
     return [key, val];
   }
 
@@ -31,7 +41,9 @@ export class X402PaymentHandler {
     };
 
     for (const part of parts) {
-      const [key, val] = this.parseChallengePart(part);
+      const parsed = this.parseChallengePart(part);
+      if (!parsed) continue;
+      const [key, val] = parsed;
       if (key === "payee") result.payee = val;
       if (key === "amount") result.amount = BigInt(val);
       if (key === "token") result.tokenAddress = val;
