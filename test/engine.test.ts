@@ -3,6 +3,15 @@ import { X402SplitRouter } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for the kite-x402-split-router flow.
+ *
+ * Covers:
+ * 1. Creating a pending operation through the split router.
+ * 2. Generating and verifying an x402 payment receipt.
+ * 3. Rejecting receipts against expired or nonce-mismatched requirements.
+ * 4. Confirming that verified operations update router stats.
+ */
 function runTests() {
   console.log("Running test suite for kite-x402-split-router...");
 
@@ -17,12 +26,12 @@ function runTests() {
   const engine = new X402SplitRouter(config, "mock-private-key-12345");
   engine.initialize();
 
-  // Test 1: Operation processing
+  // Test 1: Unpaid operations should be queued as PENDING with a generated id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
-  // Test 2: x402 receipt generation & verification
+  // Test 2: A valid receipt should bind to the configured payer and verify.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -39,7 +48,7 @@ function runTests() {
   assert.strictEqual(receipt.payer, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
-  // Test 2b: Boundary check - expired requirement must not verify
+  // Test 2b: Boundary check - expired requirement must not verify.
   const expiredRequirement: X402PaymentRequirement = {
     ...requirement,
     expiry: Date.now() - 1000,
@@ -50,7 +59,7 @@ function runTests() {
     "Receipt must not verify against an expired requirement"
   );
 
-  // Test 2c: Boundary check - mismatched nonce must not verify
+  // Test 2c: Boundary check - mismatched nonce must not verify.
   const mismatchedRequirement: X402PaymentRequirement = {
     ...requirement,
     nonce: "nonce-mismatch",
@@ -61,7 +70,8 @@ function runTests() {
     "Receipt must not verify when requirement nonce differs"
   );
 
-  // Test 3: Verified operation processing
+  // Test 3: A verified receipt should transition the operation to VERIFIED
+  // and increment the aggregate verified counter.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
