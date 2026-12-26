@@ -32,9 +32,11 @@ export interface AgentConfig {
   timeoutMs: number;
 }
 
+export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
+
 export interface ExecutionRecord {
   id: string;
-  status: "PENDING" | "VERIFIED" | "FAILED";
+  status: ExecutionStatus;
   timestamp: number;
   payloadDigest: string;
   receipt?: X402Receipt;
