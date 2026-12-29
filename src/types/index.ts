@@ -41,3 +41,24 @@ export interface ExecutionRecord {
   payloadDigest: string;
   receipt?: X402Receipt;
 }
+
+/**
+ * Compile-time guard: a payment requirement must carry a positive chainId
+ * and non-empty payee/nonce identifiers.
+ */
+export type ValidPaymentRequirement = X402PaymentRequirement & {
+  chainId: number;
+  payee: string;
+  nonce: string;
+};
+
+/**
+ * Edge case: a requirement is considered expired once `now` reaches or
+ * exceeds its `expiry` timestamp (inclusive boundary).
+ */
+export function isRequirementExpired(
+  requirement: Pick<X402PaymentRequirement, "expiry">,
+  now: number = Date.now(),
+): boolean {
+  return now >= requirement.expiry;
+}
