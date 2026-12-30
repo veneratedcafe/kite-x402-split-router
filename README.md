@@ -3,7 +3,7 @@
 [![KiteAI Ecosystem](https://img.shields.io/badge/Ecosystem-KiteAI-blue.svg)](https://gokite.ai)
 [![Protocol](https://img.shields.io/badge/Protocol-x402-purple.svg)](https://x402.org)
 [![Network](https://img.shields.io/badge/Network-Kite_Testnet_(2368)-green.svg)](https://rpc-testnet.gokite.ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > Multi-Recipient Revenue Share, Affiliate Commission and Fee Splitter Middleware
 
@@ -80,6 +80,19 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+---
+
+## 🛡️ Input Validation & Boundary Checks
+
+All public entry points validate their inputs before touching chain state or signing anything. Invalid input fails fast with a descriptive `Error` rather than being silently coerced:
+
+* **Config validation** — `agentId` and `accountAddress` must be non-empty strings, `rpcEndpoint` must be a valid `http(s)` URL, `settlementThreshold` must be a non-negative `bigint`, and `timeoutMs` must be a positive finite number.
+* **Payment receipt header** — the `X-Payment-Receipt` value is trimmed and rejected when empty, malformed, or missing the expected signature segment.
+* **Operation payload** — `action` must be a non-empty string and `parameters` must be a plain object; oversized or non-serializable payloads are rejected before digest computation.
+* **Numeric boundaries** — thresholds, timeouts, and split weights are range-checked (e.g. split weights must be finite and non-negative) to prevent silent truncation or rounding drift.
+
+These guards are defensive only and do not change any public API signature.
 
 ---
 
