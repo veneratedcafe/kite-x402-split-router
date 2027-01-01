@@ -45,10 +45,17 @@ export class X402PaymentHandler {
       if (!parsed) continue;
       const [key, val] = parsed;
       if (key === "payee") result.payee = val;
-      if (key === "amount") result.amount = BigInt(val);
+      if (key === "amount") {
+        // Ignore malformed amounts rather than throwing from BigInt().
+        if (/^\d+$/.test(val)) result.amount = BigInt(val);
+      }
       if (key === "token") result.tokenAddress = val;
       if (key === "nonce") result.nonce = val;
-      if (key === "expiry") result.expiry = parseInt(val, 10);
+      if (key === "expiry") {
+        const expiry = parseInt(val, 10);
+        // Ignore non-numeric expiries so expiry checks remain meaningful.
+        if (!Number.isNaN(expiry)) result.expiry = expiry;
+      }
     }
 
     return result as X402PaymentRequirement;
